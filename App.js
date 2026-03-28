@@ -9,8 +9,8 @@ import {
   Alert,
   SafeAreaView,
   Animated,
+  ActivityIndicator,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import SudokuBoard from './components/SudokuBoard';
 import NumberPad from './components/NumberPad';
@@ -36,7 +36,6 @@ export default function App() {
   const timerRef = useRef(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  // Initialize empty notes grid
   const createEmptyNotes = () => {
     return Array(9)
       .fill(null)
@@ -47,37 +46,29 @@ export default function App() {
       );
   };
 
-  // Timer logic
   useEffect(() => {
     if (!isLoading && !isPaused && !showCompletion) {
       timerRef.current = setInterval(() => {
         setTimer((prev) => prev + 1);
       }, 1000);
     } else {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      if (timerRef.current) clearInterval(timerRef.current);
     }
-
     return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [isLoading, isPaused, showCompletion]);
 
-  // Fade in animation
   useEffect(() => {
     if (!isLoading) {
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 600,
+        duration: 500,
         useNativeDriver: true,
       }).start();
     }
   }, [isLoading]);
 
-  // Generate a new puzzle
   const generateNewPuzzle = async () => {
     setIsLoading(true);
     setShowCompletion(false);
@@ -104,15 +95,13 @@ export default function App() {
     }
   };
 
-  // Initialize first puzzle
   useEffect(() => {
     generateNewPuzzle();
   }, []);
 
-  // Save state to history for undo
   const saveToHistory = (currentBoard, currentNotes) => {
     setHistory((prev) => [
-      ...prev.slice(-19), // Keep last 20 states
+      ...prev.slice(-19),
       {
         board: currentBoard.map((row) => [...row]),
         notes: currentNotes.map((row) => row.map((cell) => [...cell])),
@@ -120,18 +109,13 @@ export default function App() {
     ]);
   };
 
-  // Handle cell press
   const handleCellPress = (row, col) => {
-    if (initialBoard[row][col] === 0) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setSelectedCell({ row, col });
-    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedCell({ row, col });
   };
 
-  // Check for errors
   const checkForErrors = (currentBoard) => {
     const errorCells = new Set();
-
     for (let row = 0; row < 9; row++) {
       for (let col = 0; col < 9; col++) {
         const num = currentBoard[row][col];
@@ -140,12 +124,10 @@ export default function App() {
         }
       }
     }
-
     setErrors(errorCells);
     return errorCells.size;
   };
 
-  // Handle number press
   const handleNumberPress = (num) => {
     if (!selectedCell) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -159,7 +141,6 @@ export default function App() {
     }
 
     if (noteMode) {
-      // Toggle note
       const newNotes = notes.map((r) => r.map((c) => [...c]));
       const cellNotes = newNotes[row][col];
       const noteIndex = cellNotes.indexOf(num);
@@ -175,11 +156,9 @@ export default function App() {
       setNotes(newNotes);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } else {
-      // Place number
       const newBoard = board.map((r) => [...r]);
       newBoard[row][col] = num;
 
-      // Clear notes for this cell
       const newNotes = notes.map((r) => r.map((c) => [...c]));
       newNotes[row][col] = [];
 
@@ -187,7 +166,6 @@ export default function App() {
       setBoard(newBoard);
       setNotes(newNotes);
 
-      // Check if move is correct
       if (num !== solution[row][col]) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setMistakes((prev) => prev + 1);
@@ -195,13 +173,11 @@ export default function App() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
 
-      // Check errors and completion
       checkForErrors(newBoard);
       checkCompletion(newBoard);
     }
   };
 
-  // Handle erase
   const handleErase = () => {
     if (!selectedCell) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -227,7 +203,6 @@ export default function App() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  // Handle undo
   const handleUndo = () => {
     if (history.length === 0) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -242,12 +217,16 @@ export default function App() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
-  // Check if puzzle is completed
   const checkCompletion = (currentBoard) => {
-    const isFilled = currentBoard.every((row) => row.every((cell) => cell !== 0));
+    const isFilled = currentBoard.every((row) =>
+      row.every((cell) => cell !== 0)
+    );
 
     if (isFilled) {
-      const isCorrect = sudokuGenerator.validateSolution(currentBoard, solution);
+      const isCorrect = sudokuGenerator.validateSolution(
+        currentBoard,
+        solution
+      );
       if (isCorrect) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setShowCompletion(true);
@@ -255,7 +234,6 @@ export default function App() {
     }
   };
 
-  // Calculate remaining numbers
   const getRemainingNumbers = () => {
     const remaining = {};
     for (let i = 1; i <= 9; i++) {
@@ -274,14 +252,12 @@ export default function App() {
     return remaining;
   };
 
-  // Format timer
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Toggle note mode
   const toggleNoteMode = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setNoteMode(!noteMode);
@@ -289,142 +265,107 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <LinearGradient colors={['#667eea', '#764ba2']} style={styles.loadingContainer}>
-        <Text style={styles.loadingText}>Generating puzzle...</Text>
-      </LinearGradient>
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#3D5A80" />
+        <Text style={styles.loadingText}>Setting up your puzzle...</Text>
+      </View>
     );
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <LinearGradient colors={['#667eea', '#764ba2']} style={styles.gradient}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
-            {/* Header */}
-            <View style={styles.header}>
-              <Text style={styles.title}>Sudoku</Text>
-              <Text style={styles.subtitle}>Challenge your mind</Text>
-            </View>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
+          {/* Header */}
+          <Text style={styles.title}>Sudoku</Text>
 
-            {/* Stats */}
-            <View style={styles.statsContainer}>
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Time</Text>
-                <Text style={styles.statValue}>{formatTime(timer)}</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Mistakes</Text>
-                <Text style={styles.statValue}>{mistakes}</Text>
-              </View>
+          {/* Stats */}
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Text style={styles.statLabel}>TIME</Text>
+              <Text style={styles.statValue}>{formatTime(timer)}</Text>
             </View>
-
-            {/* Board */}
-            <View style={styles.boardContainer}>
-              <SudokuBoard
-                board={board}
-                notes={notes}
-                initialBoard={initialBoard}
-                selectedCell={selectedCell}
-                onCellPress={handleCellPress}
-                errors={errors}
-              />
-            </View>
-
-            {/* Mode Toggle */}
-            <View style={styles.modeContainer}>
-              <TouchableOpacity
-                style={[styles.modeButton, !noteMode && styles.modeButtonActive]}
-                onPress={toggleNoteMode}
-                activeOpacity={0.8}
+            <View style={styles.statDot} />
+            <View style={styles.stat}>
+              <Text style={styles.statLabel}>MISTAKES</Text>
+              <Text
+                style={[
+                  styles.statValue,
+                  mistakes > 0 && styles.statValueError,
+                ]}
               >
-                <Text
-                  style={[styles.modeButtonText, !noteMode && styles.modeButtonTextActive]}
-                >
-                  ✏️ Number
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modeButton, noteMode && styles.modeButtonActive]}
-                onPress={toggleNoteMode}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[styles.modeButtonText, noteMode && styles.modeButtonTextActive]}
-                >
-                  📝 Notes
-                </Text>
-              </TouchableOpacity>
+                {mistakes}
+              </Text>
             </View>
+          </View>
 
-            {/* Number Pad */}
-            <NumberPad
-              onNumberPress={handleNumberPress}
-              onErase={handleErase}
-              onUndo={handleUndo}
-              canUndo={history.length > 0}
-              remainingNumbers={getRemainingNumbers()}
-            />
+          {/* Board */}
+          <SudokuBoard
+            board={board}
+            notes={notes}
+            initialBoard={initialBoard}
+            selectedCell={selectedCell}
+            onCellPress={handleCellPress}
+            errors={errors}
+          />
 
-            {/* Controls */}
-            <View style={styles.controlsContainer}>
-              <TouchableOpacity
-                style={styles.controlButton}
-                onPress={generateNewPuzzle}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={['#48bb78', '#38a169']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.controlButtonGradient}
-                >
-                  <Text style={styles.controlButtonText}>🎮 New Game</Text>
-                </LinearGradient>
-              </TouchableOpacity>
+          {/* Number Pad */}
+          <NumberPad
+            onNumberPress={handleNumberPress}
+            onErase={handleErase}
+            onUndo={handleUndo}
+            canUndo={history.length > 0}
+            remainingNumbers={getRemainingNumbers()}
+            noteMode={noteMode}
+            onToggleNoteMode={toggleNoteMode}
+          />
 
-              <TouchableOpacity
-                style={styles.controlButton}
-                onPress={() => {
-                  Alert.alert('Reset Puzzle', 'Start over with this puzzle?', [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Reset',
-                      onPress: () => {
-                        setBoard(initialBoard.map((row) => [...row]));
-                        setNotes(createEmptyNotes());
-                        setSelectedCell(null);
-                        setNoteMode(false);
-                        setHistory([]);
-                        setErrors(new Set());
-                        setTimer(0);
-                        setMistakes(0);
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                      },
+          {/* Controls */}
+          <View style={styles.controls}>
+            <TouchableOpacity
+              style={styles.newGameBtn}
+              onPress={generateNewPuzzle}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.newGameText}>New Game</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.resetBtn}
+              onPress={() => {
+                Alert.alert('Reset Puzzle', 'Start over with this puzzle?', [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Reset',
+                    onPress: () => {
+                      setBoard(initialBoard.map((row) => [...row]));
+                      setNotes(createEmptyNotes());
+                      setSelectedCell(null);
+                      setNoteMode(false);
+                      setHistory([]);
+                      setErrors(new Set());
+                      setTimer(0);
+                      setMistakes(0);
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     },
-                  ]);
-                }}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={['#ed8936', '#dd6b20']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.controlButtonGradient}
-                >
-                  <Text style={styles.controlButtonText}>🔄 Reset</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
-          </Animated.View>
-        </ScrollView>
-      </LinearGradient>
+                  },
+                ]);
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.resetText}>Reset</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </ScrollView>
 
       <CompletionModal
         visible={showCompletion}
         time={timer}
+        mistakes={mistakes}
         onNewGame={() => {
           setShowCompletion(false);
           generateNewPuzzle();
@@ -432,7 +373,7 @@ export default function App() {
         onClose={() => setShowCompletion(false)}
       />
 
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
     </SafeAreaView>
   );
 }
@@ -440,124 +381,101 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  gradient: {
-    flex: 1,
+    backgroundColor: '#F5F1EC',
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: '#F5F1EC',
   },
   loadingText: {
-    fontSize: 20,
-    color: '#ffffff',
-    fontWeight: '600',
+    marginTop: 16,
+    fontSize: 17,
+    color: '#7A8B9A',
+    fontWeight: '500',
   },
   scrollContent: {
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
   },
   content: {
     alignItems: 'center',
   },
-  header: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
   title: {
-    fontSize: 42,
-    fontWeight: '900',
-    color: '#ffffff',
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#1C2B3A',
     letterSpacing: 1,
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 16,
-    color: '#f7fafc',
-    marginTop: 4,
-    fontWeight: '500',
-  },
-  statsContainer: {
+  statsRow: {
     flexDirection: 'row',
-    marginBottom: 20,
-    gap: 12,
-  },
-  statBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 16,
     alignItems: 'center',
-    minWidth: 100,
+    marginBottom: 20,
+    gap: 20,
+  },
+  stat: {
+    alignItems: 'center',
   },
   statLabel: {
-    fontSize: 12,
-    color: '#f7fafc',
-    fontWeight: '600',
-    marginBottom: 4,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#A8B5C2',
+    letterSpacing: 1.5,
+    marginBottom: 2,
   },
   statValue: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
-  boardContainer: {
-    marginBottom: 24,
-  },
-  modeContainer: {
-    flexDirection: 'row',
-    marginBottom: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: 16,
-    padding: 4,
-  },
-  modeButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    marginHorizontal: 4,
-  },
-  modeButtonActive: {
-    backgroundColor: '#ffffff',
-  },
-  modeButtonText: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1C2B3A',
+    fontVariant: ['tabular-nums'],
   },
-  modeButtonTextActive: {
-    color: '#667eea',
+  statValueError: {
+    color: '#C44536',
   },
-  controlsContainer: {
+  statDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D4DBE3',
+  },
+  controls: {
     flexDirection: 'row',
     marginTop: 20,
     gap: 12,
-    paddingHorizontal: 4,
+    width: '100%',
+    maxWidth: 360,
   },
-  controlButton: {
+  newGameBtn: {
     flex: 1,
-    borderRadius: 16,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  controlButtonGradient: {
+    backgroundColor: '#2A9D8F',
     paddingVertical: 16,
-    paddingHorizontal: 20,
+    borderRadius: 14,
     alignItems: 'center',
+    shadowColor: '#2A9D8F',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 2,
   },
-  controlButtonText: {
-    fontSize: 16,
+  newGameText: {
+    fontSize: 17,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#FFFFFF',
+  },
+  resetBtn: {
+    flex: 1,
+    backgroundColor: 'transparent',
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#E76F51',
+  },
+  resetText: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#E76F51',
   },
 });

@@ -8,14 +8,15 @@ import {
   Animated,
   Dimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 
 const { width, height } = Dimensions.get('window');
 
 const ConfettiPiece = ({ delay }) => {
   const translateY = useRef(new Animated.Value(-50)).current;
-  const translateX = useRef(new Animated.Value((Math.random() - 0.5) * 100)).current;
+  const translateX = useRef(
+    new Animated.Value((Math.random() - 0.5) * 100)
+  ).current;
   const rotate = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -35,7 +36,7 @@ const ConfettiPiece = ({ delay }) => {
     ]).start();
   }, []);
 
-  const colors = ['#667eea', '#764ba2', '#f56565', '#48bb78', '#ed8936', '#4299e1'];
+  const colors = ['#3D5A80', '#E9C46A', '#2A9D8F', '#E76F51', '#264653', '#F4A261'];
   const color = colors[Math.floor(Math.random() * colors.length)];
 
   return (
@@ -61,7 +62,7 @@ const ConfettiPiece = ({ delay }) => {
   );
 };
 
-const CompletionModal = ({ visible, time, onNewGame, onClose }) => {
+const CompletionModal = ({ visible, time, mistakes, onNewGame, onClose }) => {
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -96,63 +97,62 @@ const CompletionModal = ({ visible, time, onNewGame, onClose }) => {
 
   return (
     <Modal transparent visible={visible} animationType="none">
-      <View style={styles.modalOverlay}>
-        {/* Confetti */}
+      <View style={styles.overlay}>
         {visible &&
-          Array.from({ length: 30 }).map((_, i) => (
-            <ConfettiPiece key={i} delay={i * 50} />
+          Array.from({ length: 25 }).map((_, i) => (
+            <ConfettiPiece key={i} delay={i * 60} />
           ))}
 
         <Animated.View
           style={[
-            styles.modalContent,
+            styles.card,
             {
               opacity: fadeAnim,
               transform: [{ scale: scaleAnim }],
             },
           ]}
         >
-          <LinearGradient
-            colors={['#667eea', '#764ba2']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.gradient}
-          >
-            <Text style={styles.trophy}>🏆</Text>
-            <Text style={styles.congratsText}>Congratulations!</Text>
-            <Text style={styles.messageText}>You solved the puzzle!</Text>
+          <View style={styles.checkmarkCircle}>
+            <Text style={styles.checkmark}>&#10003;</Text>
+          </View>
 
-            {time && (
-              <View style={styles.timeContainer}>
-                <Text style={styles.timeLabel}>Time</Text>
-                <Text style={styles.timeValue}>{formatTime(time)}</Text>
+          <Text style={styles.heading}>Puzzle Complete!</Text>
+          <Text style={styles.subtext}>Well done!</Text>
+
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>TIME</Text>
+              <Text style={styles.statNum}>{formatTime(time)}</Text>
+            </View>
+            {mistakes !== undefined && (
+              <View style={styles.statBox}>
+                <Text style={styles.statLabel}>MISTAKES</Text>
+                <Text style={styles.statNum}>{mistakes}</Text>
               </View>
             )}
+          </View>
 
-            <View style={styles.buttonContainer}>
-              <TouchableOpacity
-                style={styles.button}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  onNewGame();
-                }}
-              >
-                <Text style={styles.buttonText}>New Game</Text>
-              </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              onNewGame();
+            }}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.primaryBtnText}>New Game</Text>
+          </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.button, styles.secondaryButton]}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  onClose();
-                }}
-              >
-                <Text style={[styles.buttonText, styles.secondaryButtonText]}>
-                  Close
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </LinearGradient>
+          <TouchableOpacity
+            style={styles.secondaryBtn}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onClose();
+            }}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.secondaryBtnText}>Close</Text>
+          </TouchableOpacity>
         </Animated.View>
       </View>
     </Modal>
@@ -160,9 +160,9 @@ const CompletionModal = ({ visible, time, onNewGame, onClose }) => {
 };
 
 const styles = StyleSheet.create({
-  modalOverlay: {
+  overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -172,91 +172,94 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
-  modalContent: {
+  card: {
     width: width * 0.85,
-    maxWidth: 400,
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 10,
-    },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 20,
-  },
-  gradient: {
     padding: 32,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 12,
   },
-  trophy: {
-    fontSize: 72,
+  checkmarkCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#E6F5F3',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 16,
   },
-  congratsText: {
-    fontSize: 32,
+  checkmark: {
+    fontSize: 44,
     fontWeight: '800',
-    color: '#ffffff',
-    marginBottom: 8,
-    textAlign: 'center',
+    color: '#2A9D8F',
   },
-  messageText: {
-    fontSize: 18,
-    color: '#f7fafc',
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  timeContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    marginBottom: 24,
-    alignItems: 'center',
-  },
-  timeLabel: {
-    fontSize: 14,
-    color: '#f7fafc',
-    marginBottom: 4,
-    fontWeight: '600',
-  },
-  timeValue: {
+  heading: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#ffffff',
+    color: '#1C2B3A',
+    marginBottom: 4,
   },
-  buttonContainer: {
-    width: '100%',
-    gap: 12,
+  subtext: {
+    fontSize: 17,
+    color: '#7A8B9A',
+    marginBottom: 24,
   },
-  button: {
-    backgroundColor: '#ffffff',
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    borderRadius: 16,
+  statsRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 28,
+  },
+  statBox: {
+    backgroundColor: '#F5F1EC',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 14,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    minWidth: 110,
   },
-  buttonText: {
+  statLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#A8B5C2',
+    letterSpacing: 1.5,
+    marginBottom: 4,
+  },
+  statNum: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1C2B3A',
+  },
+  primaryBtn: {
+    width: '100%',
+    backgroundColor: '#2A9D8F',
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  primaryBtnText: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#667eea',
+    color: '#FFFFFF',
   },
-  secondaryButton: {
-    backgroundColor: 'transparent',
+  secondaryBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#ffffff',
+    borderColor: '#D4DBE3',
   },
-  secondaryButtonText: {
-    color: '#ffffff',
+  secondaryBtnText: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#7A8B9A',
   },
 });
 

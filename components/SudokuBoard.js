@@ -1,6 +1,11 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Dimensions } from 'react-native';
 import SudokuCell from './SudokuCell';
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const BOARD_PADDING = 16;
+const BOARD_BORDER = 2;
+const CELL_SIZE = Math.floor((SCREEN_WIDTH - BOARD_PADDING * 2 - BOARD_BORDER * 2) / 9);
 
 const SudokuBoard = ({
   board,
@@ -16,13 +21,11 @@ const SudokuBoard = ({
     const highlighted = new Set();
     const { row: selRow, col: selCol } = selectedCell;
 
-    // Highlight same row and column
     for (let i = 0; i < 9; i++) {
       highlighted.add(`${selRow}-${i}`);
       highlighted.add(`${i}-${selCol}`);
     }
 
-    // Highlight same 3x3 box
     const boxRow = Math.floor(selRow / 3) * 3;
     const boxCol = Math.floor(selCol / 3) * 3;
     for (let i = 0; i < 3; i++) {
@@ -57,7 +60,7 @@ const SudokuBoard = ({
   const sameNumberCells = getSameNumberCells();
 
   return (
-    <View style={styles.boardContainer}>
+    <View style={styles.boardWrapper}>
       <View style={styles.board}>
         {board.map((row, rowIndex) => (
           <View key={rowIndex} style={styles.row}>
@@ -91,21 +94,22 @@ const SudokuBoard = ({
 };
 
 const styles = StyleSheet.create({
-  boardContainer: {
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    borderRadius: 12,
+  boardWrapper: {
+    borderWidth: BOARD_BORDER,
+    borderColor: '#3D5A80',
+    borderRadius: 8,
     overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+    alignSelf: 'center',
+    marginBottom: 20,
   },
   board: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
+    width: CELL_SIZE * 9,
   },
   row: {
     flexDirection: 'row',

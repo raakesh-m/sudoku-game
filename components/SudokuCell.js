@@ -1,6 +1,10 @@
-import React, { useEffect, useRef } from 'react';
-import { TouchableOpacity, Text, View, StyleSheet, Animated } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import React from 'react';
+import { TouchableOpacity, Text, View, StyleSheet, Dimensions } from 'react-native';
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const BOARD_PADDING = 16;
+const BOARD_BORDER = 2;
+const CELL_SIZE = Math.floor((SCREEN_WIDTH - BOARD_PADDING * 2 - BOARD_BORDER * 2) / 9);
 
 const SudokuCell = ({
   value,
@@ -14,153 +18,82 @@ const SudokuCell = ({
   isError,
   isSameNumber,
 }) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  // Animation when cell is selected
-  useEffect(() => {
-    if (isSelected) {
-      Animated.spring(scaleAnim, {
-        toValue: 0.95,
-        useNativeDriver: true,
-        tension: 100,
-        friction: 5,
-      }).start();
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        useNativeDriver: true,
-        tension: 100,
-        friction: 5,
-      }).start();
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [isSelected]);
-
-  // Determine border style based on position in 3x3 boxes
   const borderStyle = {
-    borderRightWidth: col % 3 === 2 ? 3 : 0.5,
-    borderBottomWidth: row % 3 === 2 ? 3 : 0.5,
-    borderLeftWidth: col === 0 ? 3 : 0,
-    borderTopWidth: row === 0 ? 3 : 0,
-  };
-
-  const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onPress();
+    borderRightWidth: col === 8 ? 0 : col % 3 === 2 ? 2 : StyleSheet.hairlineWidth,
+    borderBottomWidth: row === 8 ? 0 : row % 3 === 2 ? 2 : StyleSheet.hairlineWidth,
+    borderRightColor: col % 3 === 2 ? '#3D5A80' : '#D4DBE3',
+    borderBottomColor: row % 3 === 2 ? '#3D5A80' : '#D4DBE3',
   };
 
   const getCellBackgroundColor = () => {
-    if (isError) return '#ffebee';
-    if (isSelected) return '#667eea';
-    if (isSameNumber && value !== 0) return '#e8eaf6';
-    if (isHighlighted) return '#f5f7fa';
-    if (isInitial) return '#fafbfc';
-    return '#ffffff';
+    if (isError) return '#FDECEB';
+    if (isSelected) return '#3D5A80';
+    if (isSameNumber && value !== 0) return '#D6E4F0';
+    if (isHighlighted) return '#EDF2F7';
+    return '#FFFFFF';
   };
 
   const getTextColor = () => {
-    if (isError) return '#d32f2f';
-    if (isSelected) return '#ffffff';
-    if (isInitial) return '#1a1a2e';
-    return '#667eea';
+    if (isError && !isSelected) return '#C44536';
+    if (isSelected) return '#FFFFFF';
+    if (isInitial) return '#1C2B3A';
+    return '#3D5A80';
   };
 
   return (
-    <Animated.View
+    <TouchableOpacity
       style={[
-        {
-          transform: [{ scale: scaleAnim }],
-        },
+        styles.cell,
+        borderStyle,
+        { backgroundColor: getCellBackgroundColor() },
       ]}
+      onPress={onPress}
+      activeOpacity={0.7}
     >
-      <TouchableOpacity
-        style={[
-          styles.cell,
-          borderStyle,
-          { backgroundColor: getCellBackgroundColor() },
-        ]}
-        onPress={handlePress}
-        activeOpacity={0.9}
-      >
-        {isSelected && (
-          <Animated.View
-            style={[
-              styles.selectedRing,
-              {
-                opacity: fadeAnim,
-              },
-            ]}
-          />
-        )}
-
-        {value !== 0 ? (
-          <Text
-            style={[
-              styles.cellText,
-              {
-                color: getTextColor(),
-                fontWeight: isInitial ? '700' : '600',
-              },
-            ]}
-          >
-            {value}
-          </Text>
-        ) : notes.length > 0 ? (
-          <View style={styles.notesContainer}>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
-              const hasNote = notes.includes(num);
-              return (
-                <Text
-                  key={num}
-                  style={[
-                    styles.noteText,
-                    !hasNote && styles.hiddenNote,
-                    isSelected && hasNote && styles.selectedNoteText,
-                  ]}
-                >
-                  {num}
-                </Text>
-              );
-            })}
-          </View>
-        ) : null}
-      </TouchableOpacity>
-    </Animated.View>
+      {value !== 0 ? (
+        <Text
+          style={[
+            styles.cellText,
+            {
+              color: getTextColor(),
+              fontWeight: isInitial ? '700' : '600',
+            },
+          ]}
+        >
+          {value}
+        </Text>
+      ) : notes && notes.length > 0 ? (
+        <View style={styles.notesContainer}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
+            const hasNote = notes.includes(num);
+            return (
+              <Text
+                key={num}
+                style={[
+                  styles.noteText,
+                  !hasNote && styles.hiddenNote,
+                  isSelected && hasNote && styles.selectedNoteText,
+                ]}
+              >
+                {num}
+              </Text>
+            );
+          })}
+        </View>
+      ) : null}
+    </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   cell: {
-    width: 40,
-    height: 40,
+    width: CELL_SIZE,
+    height: CELL_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: '#cbd5e0',
-    position: 'relative',
-  },
-  selectedRing: {
-    position: 'absolute',
-    top: -2,
-    left: -2,
-    right: -2,
-    bottom: -2,
-    borderRadius: 4,
-    borderWidth: 2,
-    borderColor: '#764ba2',
   },
   cellText: {
-    fontSize: 22,
-    fontWeight: '600',
+    fontSize: Math.max(Math.floor(CELL_SIZE * 0.55), 18),
   },
   notesContainer: {
     flex: 1,
@@ -168,17 +101,17 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 2,
+    padding: 1,
   },
   noteText: {
-    fontSize: 9,
-    color: '#718096',
+    fontSize: Math.max(Math.floor(CELL_SIZE * 0.24), 8),
+    color: '#7A8B9A',
     width: '33%',
     textAlign: 'center',
     fontWeight: '500',
   },
   selectedNoteText: {
-    color: '#ffffff',
+    color: '#FFFFFF',
   },
   hiddenNote: {
     opacity: 0,
